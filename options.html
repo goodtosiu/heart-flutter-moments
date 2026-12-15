@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Zeta 관계 분석 설정</title>
+    <style>
+      body { margin: 0; padding: 48px 20px; background: #18181b; color: #f4f4f5; font: 15px/1.7 -apple-system, BlinkMacSystemFont, "Pretendard", sans-serif; }
+      main { max-width: 520px; margin: 0 auto; }
+      h1 { font-size: 22px; margin: 0 0 24px; }
+      label { display: block; font-weight: 600; margin-bottom: 8px; }
+      input { width: 100%; box-sizing: border-box; padding: 10px 12px; font-size: 14px; color: inherit; background: #27272a; border: 1px solid #52525b; border-radius: 8px; }
+      button { margin: 12px 8px 0 0; padding: 9px 16px; font-size: 14px; font-weight: 600; color: #fff; background: #6d28d9; border: 0; border-radius: 8px; cursor: pointer; }
+      button.plain { background: #3f3f46; }
+      button:disabled { opacity: 0.5; cursor: default; }
+      #status { min-height: 26px; margin: 12px 0 24px; color: #c4b5fd; }
+      ul { padding-left: 20px; color: #d4d4d8; }
+      a { color: #c4b5fd; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>관계 분석 설정</h1>
+      <form id="form">
+        <label for="key">Claude API 키</label>
+        <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-..." />
+        <button id="save" type="submit">확인하고 저장</button>
+        <button id="remove" type="button" class="plain" hidden>저장된 키 삭제</button>
+      </form>
+      <p id="status" role="status"></p>
+      <ul>
+        <li>키는 <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noreferrer">Claude Console</a>에서 발급합니다. Claude 구독과는 별도로 사용한 만큼 결제됩니다.</li>
+        <li>키는 이 브라우저에만 저장되고, 키 확인과 대화 분석을 위해 Anthropic 서버로만 전송됩니다.</li>
+        <li>비용 확인이나 분석을 누르면 그 방의 대화 내용이 Anthropic 서버로 전송됩니다.</li>
+      </ul>
+    </main>
+    <script src="options.js"></script>
+  </body>
+</html>

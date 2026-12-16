@@ -6,6 +6,9 @@
 
   const MAX_CANDIDATES = 8;
   const RELOAD_HINT = "익스텐션이 업데이트됐어요. 페이지를 새로고침해 주세요.";
+  const REPLY_TIMEOUT_MS = 10_000; // 백그라운드가 이 시간 동안 답이 없으면 고장으로 본다
+  const NO_REPLY_HINT =
+    "익스텐션이 응답하지 않아요. 크롬을 최신 버전으로 업데이트하고, 익스텐션 폴더에 빠진 파일이 없는지 확인해 주세요.";
   // 마지막 정리 단계에 쓸 수 있는 모델 (analysis.js의 WRITERS와 같은 이름)
   const WRITERS = [
     { key: "haiku", label: "Haiku", note: "저렴함" },
@@ -48,10 +51,21 @@
 
   // --- 백그라운드와 대화하기 ---
   async function send(message) {
+    let timer;
+    const timeout = new Promise((resolve, reject) => {
+      timer = setTimeout(() => reject(new Error(NO_REPLY_HINT)), REPLY_TIMEOUT_MS);
+    });
+    const reply = (async () => {
+      try {
+        return await chrome.runtime.sendMessage(message);
+      } catch {
+        throw new Error(RELOAD_HINT);
+      }
+    })();
     try {
-      return await chrome.runtime.sendMessage(message);
-    } catch {
-      throw new Error(RELOAD_HINT);
+      return await Promise.race([reply, timeout]);
+    } finally {
+      clearTimeout(timer);
     }
   }
 
@@ -441,7 +455,7 @@
       button("취소", cancel, "zeta-mc-btn"),
     ],
     result: resultNodes,
-    error: () => [el("p", "zeta-mc-warn", view.message), button("돌아가기", refresh, "zeta-mc-btn")],
+    error: () => [el("p", "zeta-mc-warn", view.message), button(view.message === NO_REPLY_HINT ? "다시 시도" : "돌아가기", refresh, "zeta-mc-btn")],
   };
 
   function render() {

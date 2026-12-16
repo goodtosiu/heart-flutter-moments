@@ -3,8 +3,10 @@
 import Anthropic from "./vendor/anthropic-sdk.js";
 import { analyze, estimate, AnalysisError, READ_MODEL, WRITERS, RESULT_VERSION } from "./analysis.js";
 
-// 저장소(API 키 포함)를 제타 페이지 쪽 스크립트가 읽지 못하게 막는다
-chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
+// 저장소(API 키 포함)를 제타 탭에서 도는 익스텐션 스크립트가 읽지 못하게 막는 추가 보호.
+// 구버전 크롬(123에서 확인)에는 이 기능이 없어서, 있을 때만 쓴다.
+// 없어도 제타 페이지 자체는 익스텐션 저장소를 읽을 수 없다.
+chrome.storage.local.setAccessLevel?.({ accessLevel: "TRUSTED_CONTEXTS" });
 
 // 방마다, 정리 모델마다 마지막 결과를 하나씩 저장한다.
 // (v0.3.0까지는 모델 구분 없이 "relation:방번호"에 저장했고, 그건 Haiku 결과다)

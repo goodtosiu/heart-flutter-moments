@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Zeta 관계 분석 (테스트)",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "description": "제타 채팅방의 심쿵 모먼트와, 캐릭터 눈에 비친 내 모습을 내 채팅을 근거로 보여줍니다.",
   "minimum_chrome_version": "116",
   "permissions": ["storage"],

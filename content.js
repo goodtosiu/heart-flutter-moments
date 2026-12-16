@@ -1,5 +1,5 @@
 // 익스텐션 패널의 뼈대와 데이터 담당 스크립트 (최상위 페이지 zeta-ai.io에서만 동작).
-// - 우측 패널(탭 자리, 닫기 버튼, 내용 칸)을 만든다. 탭과 내용은 relation.js가 그린다.
+// - 화면 가운데에 뜨는 패널(탭 자리, 닫기 버튼, 내용 칸)을 만든다. 탭과 내용은 relation.js가 그린다.
 // - page-hook.js가 보내 주는 메시지 데이터를 모아 둔다.
 (() => {
   if (window.self !== window.top) return; // 채팅창 iframe 등에서는 할 일이 없다
@@ -14,6 +14,17 @@
   let pendingLoad = null; // 전체 불러오기가 끝나기를 기다리는 쪽에 알려줄 때 사용
   let watchdog = null;
   const roomListeners = [];
+  const profileImages = new Map(); // 방 번호 → 내 프로필 사진 주소(없으면 null)
+  const profileListeners = [];
+  const isZetaImage = (url) => typeof url === "string" && url.startsWith("https://image.zeta-ai.io/");
+
+  // 내 프로필 사진: 아직 모르면 page-hook.js에 물어보고 undefined를 돌려준다
+  function getProfileImage() {
+    if (!currentRoomId) return null;
+    if (profileImages.has(currentRoomId)) return profileImages.get(currentRoomId);
+    window.postMessage({ source: "zeta-mc", type: "FETCH_PROFILE", roomId: currentRoomId }, location.origin);
+    return undefined;
+  }
 
   function finishLoad(error, info) {
     clearTimeout(watchdog);
@@ -98,7 +109,10 @@
     resetIfRoomChanged();
     if (data.roomId && data.roomId !== currentRoomId) return;
 
-    if (data.type === "MESSAGES" && Array.isArray(data.messages)) {
+    if (data.type === "PROFILE" && data.roomId) {
+      profileImages.set(data.roomId, isZetaImage(data.image) ? data.image : null);
+      if (data.roomId === currentRoomId) profileListeners.forEach((listener) => listener());
+    } else if (data.type === "MESSAGES" && Array.isArray(data.messages)) {
       addMessages(data.messages);
     } else if (data.type === "PROGRESS" && loading) {
       armWatchdog();
@@ -120,5 +134,7 @@
     getMessages: sortedMessages,
     loadAll,
     onRoomChange: (listener) => roomListeners.push(listener),
+    getProfileImage,
+    onProfileChange: (listener) => profileListeners.push(listener),
   };
 })();

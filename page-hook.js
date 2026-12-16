@@ -2,6 +2,7 @@
 // 제타 코드가 서버에 요청을 보내는 길목(window.fetch)에 서서
 //  1) 제타가 받아오는 메시지 데이터를 같이 보고
 //  2) 제타가 쓰는 요청 정보(출입증 포함)를 빌려 전체 대화를 직접 불러온다.
+//  3) 이 방에서 쓰는 내 프로필 사진 주소를 찾아 둔다.
 // 출입증(authorization) 값은 이 파일 밖으로 절대 내보내지 않는다.
 (() => {
   if (window.__zetaMcHooked) return;
@@ -9,6 +10,8 @@
 
   const API_ORIGIN = "https://api.zeta-ai.io";
   const MESSAGES_PATH = /^\/v1\/rooms\/([\w-]+)\/messages$/;
+  const PROFILE_PATH = /^\/v1\/rooms\/([\w-]+)\/user-plot-chat-profiles\/me$/; // 이 방의 내 프로필
+  const IMAGE_ORIGIN = "https://image.zeta-ai.io";
   const PAGE_LIMIT = 20;
   const MAX_PAGES = 500; // 안전장치: 최대 500페이지(약 1만 개 메시지)
   const PAGE_DELAY_MS = 250; // 서버에 부담을 주지 않도록 페이지 사이에 잠깐 쉼
@@ -16,6 +19,7 @@
   const originalFetch = window.fetch;
   let savedHeaders = null;
   let currentRun = 0; // 새 요청이 오면 이전 요청은 멈춘다
+  const profileImages = new Map(); // 방 번호 → 내 프로필 사진 주소(크기 옵션 뺀 원본), 없으면 null
 
   const post = (payload) =>
     window.postMessage({ source: "zeta-mc-main", ...payload }, location.origin);
@@ -41,6 +45,54 @@
       .filter((m) => m.id && m.parts.length > 0);
   }
 
+  // 프로필 응답 안에서 사진 주소를 찾는다. 응답 모양을 몰라도 되도록 전체를 훑는다.
+  // 제타 이미지 서버의 프로필 사진만 인정하고, 기본 이미지는 "사진 없음"으로 본다.
+  function findProfileImage(data) {
+    const found = [];
+    const visit = (value, key, depth) => {
+      if (depth > 8 || value == null) return;
+      if (typeof value === "string") {
+        let url;
+        try {
+          url = new URL(value, IMAGE_ORIGIN);
+        } catch {
+          return;
+        }
+        const isImage = /^\/(profile-image|user-chat-profile-image)\/[\w./-]+\.(png|jpe?g|webp|gif)$/i.test(url.pathname);
+        if (url.origin === IMAGE_ORIGIN && isImage) found.push({ key, url: url.origin + url.pathname });
+        return;
+      }
+      if (typeof value === "object") {
+        for (const [k, v] of Object.entries(value)) visit(v, k, depth + 1);
+      }
+    };
+    visit(data, "", 0);
+    // 이름에 image/profile이 들어간 항목을 먼저 고른다
+    const best = found.find((f) => /image|profile/i.test(f.key)) || found[0];
+    if (!best || /default-profile/i.test(best.url)) return null;
+    return best.url;
+  }
+
+  function rememberProfile(roomId, data) {
+    const image = findProfileImage(data);
+    profileImages.set(roomId, image);
+    post({ type: "PROFILE", roomId, image });
+  }
+
+  // 패널이 사진을 물어보면: 이미 본 응답이 있으면 그대로, 없으면 직접 한 번 불러온다
+  async function sendProfile(roomId) {
+    if (profileImages.has(roomId)) return post({ type: "PROFILE", roomId, image: profileImages.get(roomId) });
+    if (!savedHeaders) return;
+    try {
+      const res = await originalFetch(`${API_ORIGIN}/v1/rooms/${roomId}/user-plot-chat-profiles/me`, {
+        headers: savedHeaders,
+      });
+      if (res.ok) rememberProfile(roomId, await res.json());
+    } catch {
+      // 사진은 꾸밈 요소라 실패해도 조용히 넘어간다
+    }
+  }
+
   // --- 1) 길목에서 엿듣기 ---
   window.fetch = async function (input, init) {
     const response = await originalFetch.apply(this, arguments);
@@ -59,6 +111,15 @@
             .then((data) =>
               post({ type: "MESSAGES", roomId: match[1], messages: pickMessages(data) })
             )
+            .catch(() => {});
+        }
+
+        const profile = url.pathname.match(PROFILE_PATH);
+        if (profile && response.ok) {
+          response
+            .clone()
+            .json()
+            .then((data) => rememberProfile(profile[1], data))
             .catch(() => {});
         }
       }
@@ -149,8 +210,8 @@
   window.addEventListener("message", (event) => {
     if (event.source !== window || event.data?.source !== "zeta-mc") return;
     const { type, roomId } = event.data;
-    if (type === "FETCH_ALL" && typeof roomId === "string" && /^[\w-]+$/.test(roomId)) {
-      fetchAll(roomId);
-    }
+    if (typeof roomId !== "string" || !/^[\w-]+$/.test(roomId)) return;
+    if (type === "FETCH_ALL") fetchAll(roomId);
+    if (type === "FETCH_PROFILE") sendProfile(roomId);
   });
 })();

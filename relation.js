@@ -1,4 +1,4 @@
-// 관계 분석 패널: "심쿵 모먼트"와 "이 남자 어때?" 두 탭을, 내 채팅 원문을 근거로 보여준다.
+// 관계 분석 패널: "심쿵 모먼트"와 "이 사람 어때?" 두 탭을, 내 채팅 원문을 근거로 보여준다.
 // 실제 분석은 background.js가 하고, 여기서는 순서대로 화면만 바꾼다.
 (() => {
   const app = globalThis.zetaMc;
@@ -200,7 +200,7 @@
   // --- 탭 ---
   const TABS = [
     { key: "moments", label: "심쿵 모먼트", icon: "heart" },
-    { key: "traits", label: "이 남자 어때?", icon: "notes" },
+    { key: "traits", label: "이 사람 어때?", icon: "notes" },
   ];
   let tab = "moments";
 
@@ -267,7 +267,7 @@
     );
   }
 
-  // 이 남자 어때?: 관찰 노트
+  // 이 사람 어때?: 관찰 노트
   function perceptionNode(p, index) {
     return el(
       "article",
@@ -277,6 +277,28 @@
       el("p", "zeta-mc-note-voice", voiceText(p.innerVoice)),
       ...p.evidence.flatMap((e) => [e.event && el("span", "zeta-mc-chip", icon("pin"), eventLabel(e.event)), quoteNode(e)])
     );
+  }
+
+  // 이 방에서 쓰는 내 프로필 사진. 채팅창은 64px짜리를 쓰지만 여기서는 크게 보여주므로 256px로 받는다
+  // (레티나 화면에서 88px 원을 선명하게 채우는 크기). 실패하면 원본(768px)으로 한 번 더 시도하고, 그래도 안 되면 뺀다.
+  const AVATAR_OPTIONS = "?w=256&q=85&f=webp";
+  const brokenImages = new Set();
+  function avatarNode() {
+    const base = app.getProfileImage();
+    if (!base || brokenImages.has(base)) return null;
+    const img = document.createElement("img");
+    img.className = "zeta-mc-avatar";
+    img.alt = "내 프로필 사진";
+    img.src = base + AVATAR_OPTIONS;
+    img.addEventListener("error", () => {
+      if (img.src !== base) {
+        img.src = base;
+      } else {
+        brokenImages.add(base);
+        img.remove();
+      }
+    });
+    return img;
   }
 
   // 나를 한눈에 요약하는 키워드 필. 색으로 긍정/중립/부정을 구분한다.
@@ -325,8 +347,15 @@
     } else {
       const firstTime = (p) => Math.min(...p.evidence.map((e) => timeOf(e.time)));
       const perceptions = [...result.perceptions].sort(byTime(firstTime));
-      nodes.push(heading("traits", `${result.character}의 눈에 비친 나`, `관찰 ${perceptions.length}개`));
-      if (result.keywords?.length) nodes.push(keywordPills(result.keywords));
+      nodes.push(
+        el(
+          "div",
+          "zeta-mc-me",
+          avatarNode(),
+          heading("traits", `${result.character}의 눈에 비친 나`, `관찰 ${perceptions.length}개`),
+          result.keywords?.length ? keywordPills(result.keywords) : null
+        )
+      );
       if (perceptions.length === 0) nodes.push(el("p", "zeta-mc-empty", "아직 나를 보여주는 말을 찾지 못했어요."));
       else nodes.push(...perceptions.map(perceptionNode));
     }
@@ -421,5 +450,9 @@
   }
 
   app.onRoomChange(refresh);
+  // 사진 주소를 늦게 알게 되면 "이 사람 어때?" 화면을 다시 그린다
+  app.onProfileChange(() => {
+    if (view.name === "result" && tab === "traits") render();
+  });
   refresh();
 })();

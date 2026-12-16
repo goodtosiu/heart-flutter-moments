@@ -5,12 +5,12 @@
   right: 0;
   transform: translateY(-50%);
   z-index: 99999;
-  padding: 12px 10px;
+  padding: 13px 11px;
   background: #6d28d9;
   color: #ffffff;
   border: none;
   border-radius: 8px 0 0 8px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   writing-mode: vertical-rl;
@@ -27,27 +27,40 @@
   display: none;
 }
 
+/* 화면 한가운데에 뜨는 창 */
 #zeta-mychat-panel {
   position: fixed;
-  top: 0;
-  right: -400px;
-  width: 380px;
-  max-width: 100vw;
+  inset: 0;
+  margin: auto;
+  width: 440px;
+  max-width: calc(100vw - 24px);
   box-sizing: border-box;
-  height: 100vh;
+  height: min(88vh, 900px);
   z-index: 99998;
   background: #18181b;
   color: #f4f4f5;
-  border-left: 1px solid #27272a;
-  box-shadow: -4px 0 16px rgba(0, 0, 0, 0.5);
+  border: 1px solid #3f3f46;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.6);
   display: flex;
   flex-direction: column;
-  transition: right 0.25s ease;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
   font-family: -apple-system, BlinkMacSystemFont, "Pretendard", sans-serif;
 }
 
 #zeta-mychat-panel.open {
-  right: 0;
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+}
+
+/* 안쪽 요소(글자, 여백, 아이콘, 카드)를 한꺼번에 키우는 배율. 크기를 바꾸고 싶으면 이 숫자만 고치면 된다 */
+#zeta-mychat-panel > * {
+  zoom: 1.1;
 }
 
 #zeta-mychat-panel [hidden] {
@@ -363,7 +376,7 @@
   color: #f472b6;
 }
 
-/* --- 이 남자 어때?: 줄 쳐진 관찰 노트 --- */
+/* --- 이 사람 어때?: 줄 쳐진 관찰 노트 --- */
 .zeta-mc-note-card {
   display: flex;
   flex-direction: column;
@@ -416,7 +429,7 @@
   height: 12px;
 }
 
-/* 이 남자 어때? 맨 위의 키워드 필 */
+/* 이 사람 어때? 맨 위의 키워드 필 */
 .zeta-mc-pills {
   display: flex;
   flex-wrap: wrap;
@@ -455,4 +468,29 @@
   background: #3f2326;
   border-color: #6b3a3f;
   color: #fecaca;
+}
+
+/* 이 사람 어때? 맨 위: 내 프로필 사진, 제목, 키워드 필 */
+.zeta-mc-me {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.zeta-mc-avatar {
+  width: 88px;
+  height: 88px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  object-fit: cover;
+  padding: 3px;
+  background: #18181b;
+  border: 2px solid #a78bfa;
+  box-shadow: 0 0 0 4px rgba(167, 139, 250, 0.15);
+}
+
+.zeta-mc-me .zeta-mc-pills {
+  justify-content: center;
 }
